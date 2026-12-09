@@ -1,0 +1,72 @@
+{
+	auto_https off
+}
+
+# Production TLS note (Chrome/Edge ECDSA P-256 CA distrust effective March 15, 2027):
+# Remove `auto_https off` and force P-384 ACME keys on public endpoints:
+# tls {
+# 	key_type p384
+# }
+
+(strip_identity_headers) {
+	request_header -X-Vaelspire-User-Id
+	request_header -X-Vaelspire-Email
+	request_header -X-Vaelspire-Tenant-Id
+	request_header -X-Vaelspire-Roles
+	request_header -X-Vaelspire-Groups
+	request_header -X-Vaelspire-Permissions
+	request_header -X-Vaelspire-Auth-Method
+	request_header -X-Vaelspire-App-Id
+	request_header -X-Vaelspire-Account-Kind
+	request_header -X-Vaelspire-Is-Bot
+	request_header -X-Vaelspire-Actor
+	request_header -X-Vaelspire-Agent-Session
+	request_header -X-Vaelspire-Token-Binding
+	request_header -X-Auth-User
+	request_header -X-Auth-Tenant
+	request_header -X-Auth-Method
+}
+
+http://auth.vaelspire.local:80, http://auth.vaelspire.local:18080 {
+	reverse_proxy vaelspire:8080
+}
+
+http://api-app.vaelspire.local:80, http://api-app.vaelspire.local:18080 {
+	reverse_proxy api-app:8090
+}
+
+http://portal.vaelspire.local:80, http://portal.vaelspire.local:18080 {
+	import strip_identity_headers
+	forward_auth vaelspire:8080 {
+		uri /forward-auth
+		header_up X-Forwarded-Host {http.request.host}
+		header_up X-Forwarded-Proto {http.request.scheme}
+		header_up X-Forwarded-Uri {http.request.uri}
+		copy_headers X-Vaelspire-User-Id X-Vaelspire-Email X-Vaelspire-Tenant-Id X-Vaelspire-Roles X-Vaelspire-Groups X-Vaelspire-Permissions X-Vaelspire-Auth-Method X-Vaelspire-Account-Kind X-Vaelspire-Is-Bot X-Vaelspire-Actor X-Vaelspire-Agent-Session X-Vaelspire-Token-Binding X-Auth-User X-Auth-Tenant X-Auth-Method
+	}
+	reverse_proxy app-portal:8000
+}
+
+http://grafana.vaelspire.local:80, http://grafana.vaelspire.local:18080 {
+	import strip_identity_headers
+	forward_auth vaelspire:8080 {
+		uri /forward-auth
+		header_up X-Forwarded-Host {http.request.host}
+		header_up X-Forwarded-Proto {http.request.scheme}
+		header_up X-Forwarded-Uri {http.request.uri}
+		copy_headers X-Vaelspire-User-Id X-Vaelspire-Email X-Vaelspire-Tenant-Id X-Vaelspire-Roles X-Vaelspire-Groups X-Vaelspire-Permissions X-Vaelspire-Auth-Method X-Vaelspire-Account-Kind X-Vaelspire-Is-Bot X-Vaelspire-Actor X-Vaelspire-Agent-Session X-Vaelspire-Token-Binding X-Auth-User X-Auth-Tenant X-Auth-Method
+	}
+	reverse_proxy app-grafana:8000
+}
+
+http://billing.vaelspire.local:80, http://billing.vaelspire.local:18080 {
+	import strip_identity_headers
+	forward_auth vaelspire:8080 {
+		uri /forward-auth
+		header_up X-Forwarded-Host {http.request.host}
+		header_up X-Forwarded-Proto {http.request.scheme}
+		header_up X-Forwarded-Uri {http.request.uri}
+		copy_headers X-Vaelspire-User-Id X-Vaelspire-Email X-Vaelspire-Tenant-Id X-Vaelspire-Roles X-Vaelspire-Groups X-Vaelspire-Permissions X-Vaelspire-Auth-Method X-Vaelspire-Account-Kind X-Vaelspire-Is-Bot X-Vaelspire-Actor X-Vaelspire-Agent-Session X-Vaelspire-Token-Binding X-Auth-User X-Auth-Tenant X-Auth-Method
+	}
+	reverse_proxy app-billing:8000
+}

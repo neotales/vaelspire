@@ -2,10 +2,18 @@
 	import { base } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { getCurrentSession, type SessionInfo } from '$lib/api';
+	import {
+		approveOidcAuthorization,
+		getCurrentSession,
+		initRuntimeRoutes,
+		isSafeHttpUrl,
+		type SessionInfo
+	} from '$lib/api';
 
 	let session = $state<SessionInfo | null>(null);
 	let loading = $state(true);
+	let submitting = $state(false);
+	let error = $state<string | null>(null);
 
 	const clientId = $derived(page.url.searchParams.get('client_id') ?? '');
 	const redirectUri = $derived(page.url.searchParams.get('redirect_uri') ?? '');
@@ -17,33 +25,50 @@
 		page.url.searchParams.get('code_challenge_method') ?? 'S256'
 	);
 	const nonce = $derived(page.url.searchParams.get('nonce') ?? '');
+	const resource = $derived(page.url.searchParams.get('resource') ?? '');
+	const dpopJkt = $derived(page.url.searchParams.get('dpop_jkt') ?? '');
 
 	onMount(async () => {
+		await initRuntimeRoutes();
 		session = await getCurrentSession().catch(() => null);
 		loading = false;
 	});
 
-	function approveAuthorization() {
-		const params = new URLSearchParams();
-		params.set('response_type', 'code');
-		params.set('client_id', clientId);
-		params.set('redirect_uri', redirectUri);
-		params.set('scope', scopes.join(' '));
-		if (stateParam) params.set('state', stateParam);
-		if (codeChallenge) {
-			params.set('code_challenge', codeChallenge);
-			params.set('code_challenge_method', codeChallengeMethod);
+	async function approveAuthorization() {
+		submitting = true;
+		error = null;
+		try {
+			const res = await approveOidcAuthorization({
+				client_id: clientId,
+				redirect_uri: redirectUri,
+				scope: scopes.join(' '),
+				nonce: nonce || undefined,
+				code_challenge: codeChallenge || undefined,
+				code_challenge_method: codeChallenge ? codeChallengeMethod : undefined,
+				state: stateParam || undefined,
+				resource: resource || undefined,
+				dpop_jkt: dpopJkt || undefined
+			});
+			const safeTarget = isSafeHttpUrl(res.redirect_to);
+			if (!safeTarget) {
+				error = 'Refused unsafe authorization redirect URL.';
+				return;
+			}
+			window.location.href = safeTarget;
+		} catch (e) {
+			error = e instanceof Error ? e.message : 'Authorization failed';
+		} finally {
+			submitting = false;
 		}
-		if (nonce) params.set('nonce', nonce);
-		window.location.href = `/oauth2/authorize?${params.toString()}`;
 	}
 
 	function denyAuthorization() {
-		if (!redirectUri) {
+		const safeRedirect = isSafeHttpUrl(redirectUri);
+		if (!safeRedirect) {
 			window.location.href = `${base}/`;
 			return;
 		}
-		const target = new URL(redirectUri);
+		const target = new URL(safeRedirect);
 		target.searchParams.set('error', 'access_denied');
 		if (stateParam) target.searchParams.set('state', stateParam);
 		window.location.href = target.toString();
@@ -113,11 +138,22 @@
 					</div>
 				</div>
 
+				{#if error}
+					<div class="rounded-lg border border-[#dc2626]/40 bg-[#dc2626]/10 p-3 text-xs text-[#fca5a5]">
+						{error}
+					</div>
+				{/if}
+
 				<div class="flex items-center gap-3 pt-2">
-					<button type="button" onclick={approveAuthorization} class="vs-btn-primary flex-1">
-						Approve &amp; Continue
+					<button
+						type="button"
+						disabled={submitting}
+						onclick={approveAuthorization}
+						class="vs-btn-primary flex-1"
+					>
+						{submitting ? 'Authorizing…' : 'Approve & Continue'}
 					</button>
-					<button type="button" onclick={denyAuthorization} class="vs-btn-secondary">
+					<button type="button" disabled={submitting} onclick={denyAuthorization} class="vs-btn-secondary">
 						Deny
 					</button>
 				</div>

@@ -1,0 +1,53 @@
+[package]
+name = "vaelspire-cli"
+description = "Command-line server and administration binary for Vaelspire"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "vaelspire"
+path = "src/main.rs"
+
+[features]
+default = []
+embed-ui = ["vaelspire-app/embed-ui"]
+postgres = ["vaelspire-app/postgres"]
+mysql = ["vaelspire-app/mysql"]
+mssql = ["vaelspire-app/mssql"]
+libsql = ["vaelspire-app/libsql"]
+d1 = ["vaelspire-app/d1"]
+passkey = ["vaelspire-app/passkey"]
+
+[dependencies]
+base64.workspace = true
+clap.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
+laravel-rust.workspace = true
+neotales-config.workspace = true
+neotales-dbapi.workspace = true
+neotales-notification-sinks.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio = { version = "1.47", features = ["macros", "net", "rt-multi-thread", "signal", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+url.workspace = true
+vaelspire-app.workspace = true
+vaelx-auth-core.workspace = true
+vaelx-laravel-auth.workspace = true
+vaelx-laravel-config.workspace = true
+vaelx-laravel-dbapi.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

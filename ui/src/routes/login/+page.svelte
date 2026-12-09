@@ -2,7 +2,10 @@
 	import { base } from '$app/paths';
 	import { page } from '$app/state';
 	import {
+		apiUrl,
+		checkRedirectTarget,
 		discoverHomeRealm,
+		isSafeRelativePath,
 		passkeyLoginBegin,
 		passkeyLoginFinish,
 		signIn
@@ -14,13 +17,31 @@
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	let hrdNotice = $state<string | null>(null);
+	let ssoIdp = $state<{ id: string; name: string; protocol: string; issuer_url: string } | null>(
+		null
+	);
+
+	async function resolveSafeNext(): Promise<string> {
+		const next = page.url.searchParams.get('next');
+		if (!next) return `${base}/`;
+		if (isSafeRelativePath(next)) return next;
+		try {
+			const res = await checkRedirectTarget(next);
+			if (res.allowed && res.target) return res.target;
+		} catch {
+			// Fall back to console root if redirect check fails
+		}
+		return `${base}/`;
+	}
 
 	async function checkHomeRealm() {
 		if (!email.includes('@')) return;
 		hrdNotice = null;
+		ssoIdp = null;
 		try {
 			const res = await discoverHomeRealm(email.trim());
 			if (res.mode === 'sso' && res.idp) {
+				ssoIdp = res.idp;
 				hrdNotice = `SSO detected for this domain: ${res.idp.name} (${res.idp.protocol.toUpperCase()} — ${res.idp.issuer_url}). Local break-glass login remains ${res.break_glass_enabled ? 'available' : 'disabled'}.`;
 			} else if (!res.allowed && res.reason) {
 				hrdNotice = res.reason;
@@ -36,12 +57,7 @@
 		error = null;
 		try {
 			await signIn(email.trim(), password);
-			const next = page.url.searchParams.get('next');
-			if (next && next.startsWith('/')) {
-				window.location.href = next;
-			} else {
-				window.location.href = `${base}/admin`;
-			}
+			window.location.href = await resolveSafeNext();
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Sign-in failed';
 		} finally {
@@ -66,7 +82,7 @@
 			const challenge = await passkeyLoginBegin(email.trim(), rpId, origin);
 			const credential = await authenticateBrowserPasskey(challenge);
 			await passkeyLoginFinish(rpId, origin, credential);
-			window.location.href = `${base}/admin`;
+			window.location.href = await resolveSafeNext();
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Passkey sign-in failed';
 		} finally {
@@ -136,6 +152,15 @@
 		<button type="button" disabled={busy} onclick={handlePasskeySignIn} class="vs-btn-secondary w-full text-sm">
 			Sign In with Passkey (WebAuthn)
 		</button>
+
+		{#if ssoIdp}
+			<a
+				href={apiUrl(`/auth/sso/${encodeURIComponent(ssoIdp.id)}/start`)}
+				class="vs-btn-secondary block w-full text-center text-sm border-[#f59e0b]/45 text-[#fde68a]"
+			>
+				Continue with {ssoIdp.name}
+			</a>
+		{/if}
 
 		<div class="border-t border-[#292524] pt-4 text-center text-xs text-[#a8a29e]">
 			Need an account?

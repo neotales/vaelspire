@@ -49,7 +49,7 @@
 					Fast, Single-Binary Rust Identity
 				</h1>
 				<p class="text-sm sm:text-base text-[#d6d3d1] leading-relaxed">
-					OIDC 1.0 IdP with Ed25519 JWKS, PKCE, Refresh Token Rotation, Non-Human Identity (AI Agents),
+					OIDC 1.0 IdP with ES384 (P-384) / EdDSA JWKS, PKCE, Refresh Token Rotation, Non-Human Identity (AI Agents),
 					SCIM 2.0 provisioning, and sub-millisecond <code class="text-[#fde68a]">/forward-auth</code> — all 100% free in Vaelspire Core.
 				</p>
 			</div>
@@ -97,7 +97,7 @@
 			<div class="mt-2 truncate text-sm font-mono font-semibold text-[#fafaf9]" title={discovery?.issuer}>
 				{discovery?.issuer ?? 'Loading...'}
 			</div>
-			<div class="mt-2 text-xs text-[#a8a29e]">EdDSA (Ed25519) JWKS</div>
+			<div class="mt-2 text-xs text-[#a8a29e]">ES384 (P-384) / EdDSA JWKS</div>
 		</div>
 
 		<div class="vs-card p-5">
@@ -113,16 +113,37 @@
 
 	<section class="grid gap-4 md:grid-cols-3">
 		<a href="{base}/account" class="vs-card p-5 hover:border-[#d97706]/70 transition-colors block">
-			<div class="text-sm font-semibold text-[#fde68a]">Account &amp; API Keys</div>
+			<div class="text-sm font-semibold text-[#fde68a]">Account, Passkeys &amp; GDPR</div>
 			<p class="mt-1.5 text-xs text-[#a8a29e] leading-relaxed">
-				Inspect active browser sessions, revoke compromised devices, and mint prefix-validated <code class="text-[#e7e5e4]">vs_</code> API keys for CLI and services.
+				Register WebAuthn passkeys, revoke browser sessions, mint <code class="text-[#e7e5e4]">vsp_</code> API keys, export personal JSON bundles, or trigger GDPR erasure.
 			</p>
 		</a>
 
 		<a href="{base}/admin" class="vs-card p-5 hover:border-[#dc2626]/70 transition-colors block">
-			<div class="text-sm font-semibold text-[#fca5a5]">Admin Console</div>
+			<div class="text-sm font-semibold text-[#fca5a5]">OIDC &amp; SCIM Admin</div>
 			<p class="mt-1.5 text-xs text-[#a8a29e] leading-relaxed">
-				Register OIDC applications (Vaelsgard, Grafana, internal apps), inspect live Prometheus metrics, and manage SCIM 2.0 users.
+				Register persistent OIDC apps (Vaelsgard, Grafana, AI Agents), manage SCIM 2.0 users &amp; groups, and inspect ES384 (P-384) / EdDSA JWKS.
+			</p>
+		</a>
+
+		<a href="{base}/org" class="vs-card p-5 hover:border-[#f59e0b]/70 transition-colors block">
+			<div class="text-sm font-semibold text-[#fbbf24]">Self-Service Org SSO &amp; Domains</div>
+			<p class="mt-1.5 text-xs text-[#a8a29e] leading-relaxed">
+				Configure business-domain policies, verify DNS TXT ownership, attach upstream OIDC/SAML IdPs with dry-run checks, and mint SCIM tokens.
+			</p>
+		</a>
+
+		<a href="{base}/rbac" class="vs-card p-5 hover:border-[#d97706]/70 transition-colors block">
+			<div class="text-sm font-semibold text-[#fde68a]">Org-Wide &amp; Per-App RBAC</div>
+			<p class="mt-1.5 text-xs text-[#a8a29e] leading-relaxed">
+				Model global or per-application roles, permissions, and groups — automatically projected to <code class="text-[#e7e5e4]">/forward-auth</code> and OIDC UserInfo.
+			</p>
+		</a>
+
+		<a href="{base}/alerts" class="vs-card p-5 hover:border-[#dc2626]/70 transition-colors block">
+			<div class="text-sm font-semibold text-[#fca5a5]">Security Alerts &amp; Metrics</div>
+			<p class="mt-1.5 text-xs text-[#a8a29e] leading-relaxed">
+				Test multi-sink alerts (Webhook, Slack, Discord, Teams, Gotify, ntfy, SMS, Email) and inspect live Prometheus counters &amp; privacy settings.
 			</p>
 		</a>
 

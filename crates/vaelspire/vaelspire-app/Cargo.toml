@@ -1,0 +1,65 @@
+[package]
+name = "vaelspire-app"
+description = "Vaelspire application assembly, relocatable Laravel routes, OIDC/SAML/SCIM/GDPR endpoints, and optional embedded Obsidian Forge UI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+embed-ui = ["dep:rust-embed", "dep:mime_guess"]
+postgres = ["vaelx-laravel-dbapi/postgres", "vaelx-laravel-auth/postgres"]
+mysql = ["vaelx-laravel-dbapi/mysql", "vaelx-laravel-auth/mysql"]
+mssql = ["vaelx-laravel-dbapi/mssql", "vaelx-laravel-auth/mssql"]
+libsql = ["vaelx-laravel-dbapi/libsql"]
+d1 = ["vaelx-laravel-dbapi/d1"]
+passkey = ["vaelx-laravel-auth/passkey"]
+
+[dependencies]
+aes-gcm.workspace = true
+base64.workspace = true
+ed25519-dalek.workspace = true
+futures-util.workspace = true
+getrandom.workspace = true
+hex = "0.4"
+laravel-rust.workspace = true
+mime_guess = { version = "2", optional = true }
+neotales-config.workspace = true
+neotales-dbapi.workspace = true
+neotales-migration.workspace = true
+neotales-notification-sinks.workspace = true
+p384.workspace = true
+reqwest.workspace = true
+ring.workspace = true
+roxmltree.workspace = true
+rustls.workspace = true
+rust-embed = { version = "8", features = ["compression"], optional = true }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+time = { version = "0.3", features = ["formatting", "parsing"] }
+tokio.workspace = true
+tracing = "0.1"
+url.workspace = true
+uuid.workspace = true
+vaelx-auth.workspace = true
+vaelx-auth-core.workspace = true
+vaelx-auth-oidc.workspace = true
+vaelx-auth-verify.workspace = true
+vaelx-laravel-auth.workspace = true
+vaelx-laravel-config.workspace = true
+vaelx-laravel-dbapi.workspace = true
+vaelx-laravel-resilience.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { version = "1.47", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+vaelx-auth-store-sqlite.workspace = true
+
+[lints]
+workspace = true

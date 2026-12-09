@@ -1,0 +1,7 @@
+.git
+target/*
+!target/release
+target/release/*
+!target/release/vaelspire
+!target/release/vaelspire-api-app
+ui/node_modules

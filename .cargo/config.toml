@@ -1,0 +1,8 @@
+[alias]
+xtask = "run --package xtask --"
+traefik-up = "run --package xtask -- traefik up"
+traefik-down = "run --package xtask -- traefik down"
+traefik-logs = "run --package xtask -- traefik logs"
+caddy-up = "run --package xtask -- caddy up"
+caddy-down = "run --package xtask -- caddy down"
+caddy-logs = "run --package xtask -- caddy logs"

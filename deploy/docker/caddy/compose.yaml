@@ -1,0 +1,110 @@
+name: vaelspire-caddy
+
+services:
+  vaelspire:
+    build:
+      context: ../../..
+      dockerfile: deploy/docker/Dockerfile.vaelspire
+    environment:
+      APP_KEY: "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      VAELSPIRE_DIGEST_KEY: "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      VAELSPIRE_BIND: "0.0.0.0:8080"
+      VAELSPIRE_DATABASE_URL: "/data/vaelspire.db"
+      VAELSPIRE_ISSUER_URL: "http://auth.vaelspire.local:18080"
+      VAELSPIRE_COOKIE_DOMAIN: ".vaelspire.local"
+      VAELSPIRE_COOKIE_SECURE: "false"
+      VAELSPIRE_IP_SOURCE: "x-forwarded-for"
+      VAELSPIRE_TRUSTED_PROXIES: "127.0.0.1/32,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      VAELSPIRE_ALLOWED_ORIGINS: "http://auth.vaelspire.local:18080,http://api-app.vaelspire.local:18080,http://portal.vaelspire.local:18080,http://grafana.vaelspire.local:18080,http://billing.vaelspire.local:18080,http://localhost:18090,http://127.0.0.1:18090,http://vaelspire:8080"
+      VAELSPIRE_ADMIN_EMAIL: "admin@vaelspire.local"
+      VAELSPIRE_ADMIN_PASSWORD: "AdminPass123!"
+      VAELSPIRE_OUTPOST_ALLOWED_UPSTREAMS: "app-portal,app-grafana,app-billing"
+    volumes:
+      - vaelspire_caddy_data:/data
+    ports:
+      - "127.0.0.1:18082:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  app-portal:
+    build:
+      context: ../../..
+      dockerfile: deploy/docker/demo-app/Dockerfile
+    environment:
+      APP_NAME: "portal"
+      PORT: "8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  app-grafana:
+    build:
+      context: ../../..
+      dockerfile: deploy/docker/demo-app/Dockerfile
+    environment:
+      APP_NAME: "grafana"
+      PORT: "8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  app-billing:
+    build:
+      context: ../../..
+      dockerfile: deploy/docker/demo-app/Dockerfile
+    environment:
+      APP_NAME: "billing"
+      PORT: "8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api-app:
+    build:
+      context: ../../..
+      dockerfile: deploy/docker/Dockerfile.api-app
+    environment:
+      APP_BIND: "0.0.0.0:8090"
+      VAELSPIRE_URL: "http://vaelspire:8080"
+      VAELSPIRE_ORIGIN: "http://auth.vaelspire.local:18080"
+      REQUIRED_ROLE: "report-reader"
+    ports:
+      - "127.0.0.1:18090:8090"
+    depends_on:
+      vaelspire:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8090/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  caddy:
+    image: caddy:2-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:18080:80"
+    depends_on:
+      vaelspire:
+        condition: service_healthy
+      app-portal:
+        condition: service_healthy
+      app-grafana:
+        condition: service_healthy
+      app-billing:
+        condition: service_healthy
+      api-app:
+        condition: service_healthy
+
+volumes:
+  vaelspire_caddy_data: {}

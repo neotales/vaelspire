@@ -1,0 +1,17 @@
+FROM registry.fedoraproject.org/fedora:45
+
+RUN dnf install -y ca-certificates curl && dnf clean all \
+    && groupadd -g 10001 vaelspire \
+    && useradd -u 10001 -g 10001 -M -s /sbin/nologin vaelspire
+
+COPY target/release/vaelspire-api-app /usr/local/bin/vaelspire-api-app
+RUN chmod 0755 /usr/local/bin/vaelspire-api-app
+
+EXPOSE 8090
+ENV APP_BIND=0.0.0.0:8090
+USER 10001:10001
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8090/healthz || exit 1
+
+ENTRYPOINT ["/usr/local/bin/vaelspire-api-app"]

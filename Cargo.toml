@@ -1,42 +1,70 @@
 [workspace]
-members = [
-    "crates/vaelspire-core",
-    "crates/vaelspire-alerts",
-    "crates/vaelspire-auth",
-    "crates/vaelspire-email",
-    "crates/vaelspire-axum",
-    "crates/vaelspire-store-sqlite",
-    "crates/vaelspire-store-postgres",
-    "crates/vaelspire-store-d1",
-    "crates/vaelspire-verify",
-    "crates/vaelspire-oidc",
-    "crates/vaelspire",
-]
 resolver = "3"
+members = [
+    "crates/vaelspire/vaelspire-app",
+    "crates/vaelspire/vaelspire-cli",
+    "examples/vaelspire-api-app",
+    "xtask",
+]
 
 [workspace.package]
 version = "0.0.0-alpha.0"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
-publish = false
-authors = ["Neotales"]
+authors = ["x0craft", "Neotales"]
 repository = "https://github.com/neotales/vaelspire"
 
 [workspace.dependencies]
-aes-gcm = "0.11.1"
-base64 = "0.22"
-p256 = "0.14.0"
+laravel-rust = { version = "=0.2.0", default-features = false }
+
+neotales-config = "0.0.0-alpha.2"
+neotales-dbapi = "0.0.0-alpha.4"
+neotales-migration = "0.0.0-alpha.4"
+neotales-notification-sinks = "0.0.0-alpha.1"
+
+vaelx-auth-core = "0.0.0-alpha.3"
+vaelx-auth = "0.0.0-alpha.3"
+vaelx-auth-store-sqlite = "0.0.0-alpha.3"
+vaelx-auth-verify = "0.0.0-alpha.3"
+vaelx-auth-oidc = "0.0.0-alpha.3"
+vaelx-laravel-config = "0.0.0-alpha.2"
+vaelx-laravel-resilience = "0.0.0-alpha.1"
+vaelx-laravel-dbapi = "0.0.0-alpha.2"
+vaelx-laravel-auth = "0.0.0-alpha.3"
+vaelspire-app = { path = "crates/vaelspire/vaelspire-app", version = "0.0.0-alpha.0" }
+
+aes-gcm = "0.11"
+base64 = "0.23"
+clap = { version = "4.5", features = ["derive", "env"] }
+ed25519-dalek = "3.0"
+futures-util = "0.3"
+getrandom = "0.4"
+p384 = { version = "0.14", default-features = false, features = ["ecdsa"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-webpki-roots-no-provider", "stream"] }
+ring = "0.17"
+roxmltree = "0.21"
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-sha2 = "0.10"
-url = "2.5"
-zeroize = { version = "=1.9.0", features = ["derive"] }
+sha2 = "0.11"
+subtle = "2.6"
+tempfile = "3.24"
+tokio = { version = "1.47", features = ["rt", "sync", "time"] }
+url = "2.5.9"
+uuid = { version = "1", features = ["v5", "v7", "serde"] }
+zeroize = { version = "1.9.2", features = ["derive"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
+missing_debug_implementations = "warn"
 
 [workspace.lints.clippy]
-all = "warn"
-pedantic = "warn"
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }

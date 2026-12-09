@@ -6,12 +6,15 @@
 		eraseOwnAccount,
 		exportOwnGdprData,
 		getCurrentSession,
+		listAgentSessions,
 		listApiKeys,
 		listSessions,
 		passkeyRegisterBegin,
 		passkeyRegisterFinish,
+		revokeAgentSession,
 		revokeApiKey,
 		revokeSession,
+		type AgentSessionGrant,
 		type ApiKeyInfo,
 		type SessionInfo
 	} from '$lib/api';
@@ -20,6 +23,7 @@
 	let currentSession = $state<SessionInfo | null>(null);
 	let sessions = $state<SessionInfo[]>([]);
 	let apiKeys = $state<ApiKeyInfo[]>([]);
+	let agentSessions = $state<AgentSessionGrant[]>([]);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let notice = $state<string | null>(null);
@@ -36,9 +40,14 @@
 		try {
 			currentSession = await getCurrentSession();
 			if (currentSession) {
-				const [s, k] = await Promise.all([listSessions(), listApiKeys()]);
+				const [s, k, a] = await Promise.all([
+					listSessions(),
+					listApiKeys(),
+					listAgentSessions().catch(() => [])
+				]);
 				sessions = s;
 				apiKeys = k;
+				agentSessions = a;
 			}
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Failed to load account security data';
@@ -93,6 +102,16 @@
 			window.location.href = `${base}/login`;
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Account erasure failed';
+		}
+	}
+
+	async function handleRevokeAgentSession(id: string) {
+		error = null;
+		try {
+			await revokeAgentSession(id);
+			await loadAll();
+		} catch (e) {
+			error = e instanceof Error ? e.message : 'Failed to revoke agent session';
 		}
 	}
 
@@ -286,6 +305,51 @@
 										>
 											Revoke
 										</button>
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
+		</section>
+
+		<section class="vs-card p-6 space-y-4">
+			<div>
+				<h2 class="text-lg font-semibold text-[#fde68a]">Delegated Agent Sessions ({agentSessions.length})</h2>
+				<p class="text-xs text-[#a8a29e]">
+					Ephemeral session-scoped grants approved for CLI tools and local AI agents. Revoking kills downstream agent tokens immediately.
+				</p>
+			</div>
+			{#if agentSessions.length === 0}
+				<p class="text-xs text-[#a8a29e]">No delegated agent sessions yet.</p>
+			{:else}
+				<div class="overflow-x-auto">
+					<table class="w-full text-left text-sm">
+						<thead class="border-b border-[#292524] text-xs uppercase text-[#a8a29e]">
+							<tr>
+								<th class="py-2 pr-4">Agent / Client</th>
+								<th class="py-2 pr-4">Label &amp; Resource</th>
+								<th class="py-2 pr-4">Expires</th>
+								<th class="py-2 text-right">Action</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-[#292524]/70">
+							{#each agentSessions as grant}
+								<tr>
+									<td class="py-2.5 pr-4 font-mono text-xs text-[#fde68a]">{grant.client_id}</td>
+									<td class="py-2.5 pr-4 text-xs text-[#d6d3d1]">
+										{grant.label || 'session-grant'} · <span class="font-mono text-[#a8a29e]">{grant.resource || grant.scope}</span>
+									</td>
+									<td class="py-2.5 pr-4 text-xs text-[#a8a29e]">
+										{grant.revoked_at ? `revoked (${grant.revoked_at})` : grant.expires_at}
+									</td>
+									<td class="py-2.5 text-right">
+										{#if !grant.revoked_at}
+											<button type="button" onclick={() => handleRevokeAgentSession(grant.id)} class="vs-btn-danger text-xs">
+												Revoke
+											</button>
+										{/if}
 									</td>
 								</tr>
 							{/each}

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 128" fill="none" role="img" aria-label="Vaelspire by Neotales">
+  <defs>
+    <linearGradient id="vsw-bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1c1917"/>
+      <stop offset="100%" stop-color="#0c0a09"/>
+    </linearGradient>
+    <linearGradient id="vsw-spire" x1="64" y1="12" x2="64" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="vsw-dragon" x1="22" y1="30" x2="106" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#vsw-bg)" stroke="#44403c" stroke-width="3"/>
+  <path d="M64 56 L22 36 L18 56 L32 62 L24 74 L46 74 Z" fill="#ea580c" opacity="0.9"/>
+  <path d="M64 56 L106 36 L110 56 L96 62 L104 74 L82 74 Z" fill="#ea580c" opacity="0.9"/>
+  <path d="M64 12 L79 44 L74 44 L82 108 L64 98 L46 108 L54 44 L49 44 Z" fill="url(#vsw-spire)"/>
+  <polygon points="64,25 69,36 64,42 59,36" fill="#fef3c7"/>
+  <path d="M40 94 C34 80, 44 68, 64 64 C84 60, 92 48, 82 36 C77 30, 69 31, 66 36 C72 37, 76 42, 74 48 C71 55, 55 56, 46 65 C35 76, 38 92, 52 102 C64 110, 82 106, 92 94 L84 90 C76 98, 62 100, 52 94 Z" fill="url(#vsw-dragon)"/>
+  <path d="M77 35 L91 27 L86 38 L94 42 L81 44 L75 39 Z" fill="#ef4444"/>
+  <circle cx="83" cy="36" r="2" fill="#fde68a"/>
+  <path d="M90 95 L102 90 L96 102 Z" fill="#dc2626"/>
+  <path d="M42 110 L64 102 L86 110 L82 115 L46 115 Z" fill="#44403c"/>
+
+  <text x="150" y="72" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="48" font-weight="800" letter-spacing="2" fill="#fafaf9">VAELSPIRE</text>
+  <text x="152" y="100" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="16" font-weight="600" letter-spacing="1.2" fill="#a8a29e">IDENTITY PLATFORM · <tspan fill="#c084fc">by Neotales</tspan></text>
+</svg>

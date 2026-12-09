@@ -1,0 +1,38 @@
+name: Laravel Rust Upstream Watch
+
+on:
+  schedule:
+    - cron: '0 8 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  check-laravel-rust:
+    name: Check crates.io for new laravel-rust releases
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare pinned laravel-rust version against crates.io
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pinned=$(python3 -c '
+          import re, pathlib
+          text = pathlib.Path("Cargo.toml").read_text()
+          m = re.search(r"laravel-rust\s*=\s*\{[^}]*version\s*=\s*\"=?([^\"]+)\"", text)
+          print(m.group(1) if m else "")
+          ')
+          latest=$(curl -sSf -A "vaelspire-upstream-watch" https://crates.io/api/v1/crates/laravel-rust \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["crate"]; print(d.get("max_stable_version") or d["max_version"])')
+          echo "Pinned: $pinned | Latest on crates.io: $latest"
+          if [ -n "$pinned" ] && [ -n "$latest" ] && [ "$pinned" != "$latest" ]; then
+            title="Upstream watch: laravel-rust $latest available (pinned $pinned)"
+            body="Automated watch (AGENTS.md §1) detected \`laravel-rust\` \`$latest\` on crates.io while workspace \`Cargo.toml\` pins \`$pinned\`. Inspect release notes and \`docs/laravel-rust-audit.md\` before upgrading."
+            if ! gh issue list --state open --search "$title" --json title | grep -q "$latest"; then
+              gh issue create --title "$title" --body "$body" || true
+            fi
+          fi

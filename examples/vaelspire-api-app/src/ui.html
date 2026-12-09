@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vaelspire API Consumer App</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0a09;
+      --surface: #1c1917;
+      --border: #292524;
+      --accent: #ea580c;
+      --accent-2: #f59e0b;
+      --danger: #dc2626;
+      --text: #f5f5f4;
+      --muted: #a8a29e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); padding: 24px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px; }
+    .hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px;
+    }
+    .badge {
+      background: linear-gradient(135deg, var(--danger), var(--accent), var(--accent-2));
+      color: #0c0a09; font-weight: 700; padding: 4px 10px; border-radius: 6px; font-size: 12px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; display: grid; gap: 10px; align-content: start;
+    }
+    h2 { margin: 0; font-size: 16px; color: var(--accent-2); }
+    input, button {
+      padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: #0c0a09; color: var(--text); font-size: 13px;
+    }
+    button {
+      background: var(--accent); border-color: var(--accent); color: #0c0a09;
+      font-weight: 700; cursor: pointer;
+    }
+    button.secondary { background: #292524; border-color: #44403c; color: var(--text); }
+    pre {
+      margin: 0; padding: 10px; background: #0c0a09; border: 1px solid var(--border);
+      border-radius: 6px; overflow: auto; max-height: 220px; font-size: 12px; color: #e7e5e4;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <div>
+        <strong>Vaelspire API-Driven Demo Application</strong>
+        <div style="color:var(--muted);font-size:13px">Users (SCIM), Groups, Roles, Permissions &amp; Auth purely via HTTP API</div>
+      </div>
+      <span class="badge">OBSIDIAN FORGE</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Authentication (/api/auth/*)</h2>
+        <input id="email" placeholder="email@vaelspire.local" />
+        <input id="password" type="password" placeholder="password" />
+        <div class="row">
+          <button onclick="authOp('login')">Sign In</button>
+          <button class="secondary" onclick="authOp('register')">Register</button>
+          <button class="secondary" onclick="refreshMe()">Session / Me</button>
+          <button class="secondary" onclick="logout()">Sign Out</button>
+        </div>
+        <button onclick="checkReport()">Fetch Role-Guarded Secret Report</button>
+        <pre id="authOut">Not signed in yet.</pre>
+      </div>
+
+      <div class="card">
+        <h2>2. Users Directory (SCIM /api/users)</h2>
+        <input id="newUserEmail" placeholder="new-user@vaelspire.local" />
+        <input id="newUserPass" type="password" placeholder="password" />
+        <div class="row">
+          <button onclick="createUser()">Create User</button>
+          <button class="secondary" onclick="loadList('/api/users', 'usersOut')">Refresh Users</button>
+        </div>
+        <pre id="usersOut">[]</pre>
+      </div>
+
+      <div class="card">
+        <h2>3. Groups (/api/groups)</h2>
+        <input id="groupName" placeholder="group name (e.g. engineers)" />
+        <div class="row">
+          <button onclick="createGroup()">Create Group</button>
+          <button class="secondary" onclick="loadList('/api/groups', 'groupsOut')">Refresh Groups</button>
+        </div>
+        <div class="row">
+          <input id="memberGroupId" placeholder="group_id" style="flex:1" />
+          <input id="memberUserId" placeholder="user_id" style="flex:1" />
+          <button onclick="addGroupMember()">Add Member</button>
+        </div>
+        <pre id="groupsOut">[]</pre>
+      </div>
+
+      <div class="card">
+        <h2>4. Roles &amp; Permissions (/api/roles, /api/permissions)</h2>
+        <div class="row">
+          <input id="roleName" placeholder="role (e.g. report-reader)" style="flex:1" />
+          <button onclick="createRole()">Create Role</button>
+        </div>
+        <div class="row">
+          <input id="permName" placeholder="permission (e.g. reports:read)" style="flex:1" />
+          <button onclick="createPerm()">Create Perm</button>
+        </div>
+        <div class="row">
+          <input id="assignUserId" placeholder="user_id" style="flex:1" />
+          <input id="assignRoleId" placeholder="role_id" style="flex:1" />
+          <button onclick="assignRoleToUser()">Assign Role</button>
+        </div>
+        <div class="row">
+          <button class="secondary" onclick="loadList('/api/roles', 'rbacOut')">Roles</button>
+          <button class="secondary" onclick="loadList('/api/permissions', 'rbacOut')">Permissions</button>
+        </div>
+        <pre id="rbacOut">[]</pre>
+      </div>
+    </div>
+  </div>
+  <script>
+    async function call(path, method = 'GET', body = null) {
+      const opts = { method, headers: {}, credentials: 'include' };
+      if (body !== null) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      const r = await fetch(path, opts);
+      const t = await r.text();
+      let data; try { data = JSON.parse(t); } catch { data = t; }
+      return { status: r.status, data };
+    }
+    function show(id, res) { document.getElementById(id).textContent = JSON.stringify(res, null, 2); }
+    async function authOp(op) {
+      show('authOut', await call('/api/auth/' + op, 'POST', {
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value
+      }));
+    }
+    async function refreshMe() { show('authOut', await call('/api/auth/me')); }
+    async function logout() { show('authOut', await call('/api/auth/logout', 'POST')); }
+    async function checkReport() { show('authOut', await call('/api/secret-report')); }
+    async function loadList(p, id) { show(id, await call(p)); }
+    async function createUser() {
+      show('usersOut', await call('/api/users', 'POST', {
+        email: document.getElementById('newUserEmail').value,
+        password: document.getElementById('newUserPass').value
+      }));
+    }
+    async function createGroup() {
+      show('groupsOut', await call('/api/groups', 'POST', { name: document.getElementById('groupName').value }));
+    }
+    async function addGroupMember() {
+      const g = document.getElementById('memberGroupId').value;
+      const u = document.getElementById('memberUserId').value;
+      show('groupsOut', await call('/api/groups/' + g + '/members/' + u, 'POST'));
+    }
+    async function createRole() {
+      show('rbacOut', await call('/api/roles', 'POST', { name: document.getElementById('roleName').value }));
+    }
+    async function createPerm() {
+      show('rbacOut', await call('/api/permissions', 'POST', { name: document.getElementById('permName').value }));
+    }
+    async function assignRoleToUser() {
+      const u = document.getElementById('assignUserId').value;
+      const r = document.getElementById('assignRoleId').value;
+      show('rbacOut', await call('/api/users/' + u + '/roles/' + r, 'POST'));
+    }
+  </script>
+</body>
+</html>

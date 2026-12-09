@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Vaelspire Spire and Dragon Emblem">
+  <defs>
+    <linearGradient id="vs-bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1c1917"/>
+      <stop offset="100%" stop-color="#0c0a09"/>
+    </linearGradient>
+    <linearGradient id="vs-spire" x1="64" y1="12" x2="64" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="vs-dragon" x1="22" y1="30" x2="106" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="55%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="vs-wing" x1="16" y1="42" x2="112" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian shield frame -->
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#vs-bg)" stroke="#44403c" stroke-width="3"/>
+  <rect x="9" y="9" width="110" height="110" rx="22" stroke="#d97706" stroke-opacity="0.28" stroke-width="1.5"/>
+
+  <!-- Dragon wings flaring behind the citadel spire -->
+  <path d="M64 56 L22 36 L18 56 L32 62 L24 74 L46 74 Z" fill="url(#vs-wing)" opacity="0.92"/>
+  <path d="M64 56 L106 36 L110 56 L96 62 L104 74 L82 74 Z" fill="url(#vs-wing)" opacity="0.92"/>
+
+  <!-- Angular Gothic Citadel Spire -->
+  <path d="M64 12 L79 44 L74 44 L82 108 L64 98 L46 108 L54 44 L49 44 Z" fill="url(#vs-spire)"/>
+  <!-- Spire inner facet shadow -->
+  <path d="M64 12 L79 44 L74 44 L82 108 L64 98 Z" fill="#0c0a09" opacity="0.22"/>
+  <!-- Watchtower crown beacon -->
+  <polygon points="64,25 69,36 64,42 59,36" fill="#fef3c7"/>
+
+  <!-- Stylized Crimson Dragon coiling around the spire -->
+  <path d="M40 94 C34 80, 44 68, 64 64 C84 60, 92 48, 82 36 C77 30, 69 31, 66 36 C72 37, 76 42, 74 48 C71 55, 55 56, 46 65 C35 76, 38 92, 52 102 C64 110, 82 106, 92 94 L84 90 C76 98, 62 100, 52 94 Z" fill="url(#vs-dragon)"/>
+  <!-- Dragon horned head & glowing ember eye perched by the spire -->
+  <path d="M77 35 L91 27 L86 38 L94 42 L81 44 L75 39 Z" fill="#ef4444"/>
+  <circle cx="83" cy="36" r="2" fill="#fde68a"/>
+  <!-- Dragon tail tip -->
+  <path d="M90 95 L102 90 L96 102 Z" fill="#dc2626"/>
+
+  <!-- Base bastion plinth -->
+  <path d="M42 110 L64 102 L86 110 L82 115 L46 115 Z" fill="#44403c"/>
+</svg>

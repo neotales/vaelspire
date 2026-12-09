@@ -98,8 +98,8 @@
 	async function handleVerifyDomain(d: OrgDomain) {
 		error = null;
 		try {
-			await verifyOrgDomain(d.id, d.verification_token);
-			notice = `Verified ownership of ${d.domain}.`;
+			await verifyOrgDomain(d.id);
+			notice = `Verified DNS TXT ownership of ${d.domain}.`;
 			await loadAll();
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Verification failed';

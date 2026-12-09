@@ -1,0 +1,98 @@
+http:
+  # Production TLS note (Chrome/Edge ECDSA P-256 CA distrust effective March 15, 2027):
+  # Configure TLS 1.3 + P-384 certificates (`keyType: EC384`) on public entrypoints/resolvers:
+  # tls:
+  #   options:
+  #     default:
+  #       minVersion: VersionTLS13
+  middlewares:
+    strip-vaelspire-headers:
+      headers:
+        customRequestHeaders:
+          X-Vaelspire-User-Id: ""
+          X-Vaelspire-Email: ""
+          X-Vaelspire-Tenant-Id: ""
+          X-Vaelspire-Roles: ""
+          X-Vaelspire-Groups: ""
+          X-Vaelspire-Permissions: ""
+          X-Vaelspire-Auth-Method: ""
+          X-Vaelspire-App-Id: ""
+          X-Vaelspire-Account-Kind: ""
+          X-Vaelspire-Is-Bot: ""
+          X-Vaelspire-Actor: ""
+          X-Vaelspire-Agent-Session: ""
+          X-Vaelspire-Token-Binding: ""
+          X-Auth-User: ""
+          X-Auth-Tenant: ""
+          X-Auth-Method: ""
+    vaelspire-auth:
+      forwardAuth:
+        address: "http://vaelspire:8080/forward-auth"
+        trustForwardHeader: true
+        authResponseHeaders:
+          - "X-Vaelspire-User-Id"
+          - "X-Vaelspire-Email"
+          - "X-Vaelspire-Tenant-Id"
+          - "X-Vaelspire-Roles"
+          - "X-Vaelspire-Groups"
+          - "X-Vaelspire-Permissions"
+          - "X-Vaelspire-Auth-Method"
+          - "X-Vaelspire-Account-Kind"
+          - "X-Vaelspire-Is-Bot"
+          - "X-Vaelspire-Actor"
+          - "X-Vaelspire-Agent-Session"
+          - "X-Vaelspire-Token-Binding"
+          - "X-Auth-User"
+          - "X-Auth-Tenant"
+          - "X-Auth-Method"
+
+  routers:
+    auth-router:
+      rule: "Host(`auth.vaelspire.local`)"
+      entryPoints: ["web"]
+      service: vaelspire-svc
+
+    api-app-router:
+      rule: "Host(`api-app.vaelspire.local`)"
+      entryPoints: ["web"]
+      service: api-app-svc
+
+    portal-router:
+      rule: "Host(`portal.vaelspire.local`)"
+      entryPoints: ["web"]
+      middlewares: ["strip-vaelspire-headers", "vaelspire-auth"]
+      service: portal-svc
+
+    grafana-router:
+      rule: "Host(`grafana.vaelspire.local`)"
+      entryPoints: ["web"]
+      middlewares: ["strip-vaelspire-headers", "vaelspire-auth"]
+      service: grafana-svc
+
+    billing-router:
+      rule: "Host(`billing.vaelspire.local`)"
+      entryPoints: ["web"]
+      middlewares: ["strip-vaelspire-headers", "vaelspire-auth"]
+      service: billing-svc
+
+  services:
+    vaelspire-svc:
+      loadBalancer:
+        servers:
+          - url: "http://vaelspire:8080"
+    api-app-svc:
+      loadBalancer:
+        servers:
+          - url: "http://api-app:8090"
+    portal-svc:
+      loadBalancer:
+        servers:
+          - url: "http://app-portal:8000"
+    grafana-svc:
+      loadBalancer:
+        servers:
+          - url: "http://app-grafana:8000"
+    billing-svc:
+      loadBalancer:
+        servers:
+          - url: "http://app-billing:8000"

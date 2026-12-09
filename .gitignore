@@ -15,18 +15,21 @@ Thumbs.db
 *.pem
 
 # Build and runtime artifacts
+/target/
 dist/
 build/
-target/
 bin/
 coverage/
 ui/node_modules/
 ui/.svelte-kit/
 ui/build/
+ui/e2e/node_modules/
+ui/e2e/playwright-report/
+ui/e2e/test-results/
 *.log
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+*.sqlite3
 *.db
 .vaelspire/
-

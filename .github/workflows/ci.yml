@@ -1,0 +1,178 @@
+name: CI
+
+on:
+  push:
+    branches: [prototype, dev, main]
+  pull_request:
+    branches: [prototype, dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fmt-clippy-test:
+    name: Rust fmt, clippy, unit/integration & supply-chain checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install OpenSSL headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Check and build SvelteKit UI assets for embed-ui
+        run: |
+          pnpm --dir ui install --frozen-lockfile
+          pnpm --dir ui run check
+          pnpm --dir ui run build
+
+      - name: Verify forbid(unsafe_code) across workspace crates
+        run: |
+          for manifest in crates/*/*/Cargo.toml; do
+            dir=$(dirname "$manifest")
+            if [ -f "$dir/src/lib.rs" ]; then
+              grep -q '#!\[forbid(unsafe_code)\]' "$dir/src/lib.rs"
+            fi
+          done
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (-D warnings) across default & full features
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy -p vaelspire-app -p vaelspire-cli --all-targets --features passkey,embed-ui,postgres,mysql,mssql,libsql,d1 -- -D warnings
+
+      - name: Run workspace unit & integration tests
+        run: |
+          cargo test --workspace
+          cargo test -p vaelspire-app -p vaelspire-cli --features passkey,embed-ui,postgres,mysql,mssql,libsql
+
+      - name: Install and run cargo-deny checks
+        run: |
+          cargo install --locked cargo-deny
+          cargo deny check
+
+  live-databases:
+    name: Live PostgreSQL & MySQL Integration Tests
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
+      (github.event_name == 'pull_request' && github.base_ref == 'dev')
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: vael_test
+          POSTGRES_PASSWORD: Str0ngPass123
+          POSTGRES_DB: vael_store_test
+        ports:
+          - 15432:5432
+        options: >-
+          --health-cmd="pg_isready -U vael_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: RootPass123!
+          MYSQL_DATABASE: vael_store_test
+          MYSQL_USER: vael_test
+          MYSQL_PASSWORD: Str0ngPass123
+        ports:
+          - 13306:3306
+        command: --log-bin-trust-function-creators=1
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pRootPass123!"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install database clients & OpenSSL headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libssl-dev pkg-config postgresql-client mysql-client
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Provision live test databases
+        run: |
+          PGPASSWORD=Str0ngPass123 psql -h 127.0.0.1 -p 15432 -U vael_test -d postgres -c "CREATE DATABASE vael_app_test;"
+          mysql -h 127.0.0.1 -P 13306 -u root -pRootPass123! -e "CREATE DATABASE vael_app_test; GRANT ALL PRIVILEGES ON vael_app_test.* TO 'vael_test'@'%'; FLUSH PRIVILEGES;"
+
+      - name: Run live DB suites
+        run: |
+          VAEL_TEST_POSTGRES_URL="postgres://vael_test:Str0ngPass123@127.0.0.1:15432/vael_app_test?sslmode=disable" \
+          VAEL_TEST_MYSQL_URL="mysql://vael_test:Str0ngPass123@127.0.0.1:13306/vael_app_test?tls=plaintext_loopback" \
+            cargo test -p vaelspire-app --features postgres,mysql --test live_databases
+
+  ui-e2e:
+    name: SvelteKit & Playwright Browser E2E
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
+      (github.event_name == 'pull_request' && github.base_ref == 'dev')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install OpenSSL headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Build UI & embedded Vaelspire binary
+        run: |
+          pnpm --dir ui install --frozen-lockfile
+          pnpm --dir ui run check
+          pnpm --dir ui run build
+          cargo build -p vaelspire-cli --features passkey,embed-ui
+
+      - name: Run Playwright browser E2E suite
+        run: |
+          cd ui/e2e
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test --reporter=list
